@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Synapse AI</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            background: "var(--bg-color)",
+            surface: "var(--surface-color)",
+            mint: "var(--mint-color)",
+            mintHover: "var(--mint-hover)",
+            crimson: "#DC2626",
+            grayText: "var(--gray-text)",
+            borderColor: "var(--border-color)"
+          },
+          transitionTimingFunction: {
+            'uber-smooth': 'cubic-bezier(0.25, 0.8, 0.25, 1)',
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <!-- Marked (Markdown Parser) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="bg-background font-sans antialiased h-screen w-screen overflow-hidden relative transition-colors duration-500" style="color: var(--text-color);">
+  <!-- Radial Background Glow -->
+  <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--glow-shadow)_0%,_transparent_70%)] opacity-20"></div>
+
+  <!-- ==================== VIEW: LANDING ==================== -->
+  <div id="view-landing" class="absolute inset-0 z-50 flex flex-col items-center justify-center transition-all duration-700 ease-in-out opacity-100">
+    <div class="text-center">
+      <h1 class="text-6xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[var(--gray-text)] to-[var(--mint-color)] mb-6 neon-text-glow">SYNAPSE AI</h1>
+      <p class="text-grayText text-lg mb-12">고차원 학술 연구 및 논문 피어 리뷰 플랫폼</p>
+      <button id="btn-start-discovery" class="relative overflow-hidden group bg-[var(--mint-bg-10)] text-mint border border-[var(--mint-bg-30)] px-8 py-4 rounded-full font-bold text-lg transition-all duration-300 hover:bg-mint hover:text-white hover-neon-glow flex items-center gap-3 mx-auto">
+        <span>LAUNCH SYNTHESIS</span>
+        <i data-lucide="arrow-right" class="w-5 h-5 transition-transform group-hover:translate-x-1"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW: INTRO ==================== -->
+  <div id="view-intro" class="absolute inset-0 z-50 flex flex-col items-center justify-center transition-all duration-700 ease-in-out opacity-0 pointer-events-none">
+    <div class="glass-panel p-10 rounded-3xl max-w-2xl text-center transform translate-y-10 transition-transform duration-700" id="intro-content">
+      <i data-lucide="cpu" class="w-16 h-16 text-mint mx-auto mb-6"></i>
+      <h2 class="text-3xl font-bold mb-4 text-mint">전문 학술 피어 리뷰 시스템</h2>
+      <p class="text-grayText text-lg mb-8 leading-relaxed">
+        Synapse AI는 단순한 챗봇이 아닙니다.<br/>
+        Nature/Science 수준의 엄격한 심사위원으로서 당신의 논문과 연구에 숨겨진 
+        <strong class="text-mint">치명적 논리 구조 결함과 데이터 왜곡 함정</strong>을 파고들어 학술적 방어력을 훈련시킵니다.
+      </p>
+      <div class="flex justify-center gap-6 mb-10 text-sm font-medium" style="color: var(--text-color);">
+        <div class="flex flex-col items-center gap-2"><i data-lucide="brain" class="w-8 h-8 text-mint"></i> 맞춤형 학습</div>
+        <div class="flex flex-col items-center gap-2"><i data-lucide="alert-triangle" class="w-8 h-8 text-mint"></i> 오류 탐지 훈련</div>
+        <div class="flex flex-col items-center gap-2"><i data-lucide="zap" class="w-8 h-8 text-mint"></i> 실시간 피드백</div>
+      </div>
+      <button id="btn-next-auth" class="bg-[var(--mint-bg-10)] text-mint hover:bg-mint hover:text-white border border-[var(--mint-bg-30)] transition-all px-8 py-3 rounded-xl font-bold flex items-center justify-center gap-2 mx-auto hover-neon-glow">
+        다음 단계로 <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW: AUTH CHOICE ==================== -->
+  <div id="view-auth" class="absolute inset-0 z-50 flex items-center justify-center transition-all duration-500 opacity-0 pointer-events-none bg-black/40 backdrop-blur-sm">
+    <div class="glass-panel p-8 rounded-3xl w-full max-w-md flex flex-col gap-6 transform translate-y-10 transition-transform duration-500" id="auth-modal-content">
+      <div class="text-center">
+        <h2 class="text-2xl font-bold mb-2" style="color: var(--text-color);">접속 방식 선택</h2>
+        <p class="text-grayText text-sm">진행 상황 저장을 위해 로그인을 권장합니다.</p>
+      </div>
+      
+      <button id="btn-auth-login" class="w-full flex items-center justify-center gap-3 bg-surface border border-borderColor hover:border-mint py-4 rounded-xl transition-all hover-neon-glow group" style="color: var(--text-color);">
+        <i data-lucide="log-in" class="w-5 h-5 group-hover:text-mint transition-colors"></i>
+        <span class="font-bold">로그인하여 시작하기</span>
+      </button>
+
+      <div class="relative flex items-center py-2">
+        <div class="flex-grow border-t border-borderColor"></div>
+        <span class="flex-shrink-0 mx-4 text-grayText text-xs">OR</span>
+        <div class="flex-grow border-t border-borderColor"></div>
+      </div>
+
+      <button id="btn-auth-guest" class="w-full flex items-center justify-center gap-3 bg-mint text-white py-4 rounded-xl transition-all hover:bg-mintHover font-bold shadow-[0_0_15px_var(--glow-shadow)]">
+        <i data-lucide="user" class="w-5 h-5"></i>
+        <span>게스트로 시작하기</span>
+      </button>
+      <p class="text-xs text-red-500 text-center flex items-center justify-center gap-1">
+        <i data-lucide="alert-circle" class="w-3 h-3"></i> 브라우저 종료 시 데이터가 초기화됩니다.
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW: MAIN APP ==================== -->
+  <div id="view-main" class="absolute inset-0 flex transition-all duration-700 opacity-0 pointer-events-none">
+    
+    <!-- Tutorial Overlay (Z-30) -->
+    <div id="tutorial-overlay" class="fixed inset-0 z-[30] pointer-events-none hidden opacity-0 transition-opacity duration-500">
+      <div class="absolute inset-0 bg-black/40 backdrop-blur-sm pointer-events-auto cursor-pointer" id="tutorial-backdrop" title="클릭하여 폴더 생성하기"></div>
+    </div>
+
+    <!-- Fallback Border (Crimson Neon Blink) -->
+    <div id="fallback-border" class="absolute inset-0 pointer-events-none border-4 border-transparent z-[100]"></div>
+    
+    <!-- Sidebar -->
+    <aside id="sidebar" class="flex flex-col py-6 relative transition-all duration-300 ease-uber-smooth overflow-visible group w-[80px] hover:w-[260px] shrink-0">
+      <div class="absolute inset-0 bg-[var(--surface-color)] opacity-90 backdrop-blur-md border-r border-borderColor -z-10 pointer-events-none"></div>
+
+      <!-- Logo -->
+      <div class="flex items-center px-6 mb-8 h-10 gap-4 text-mint whitespace-nowrap overflow-hidden relative z-[20]">
+        <i data-lucide="cpu" class="w-8 h-8 shrink-0 drop-shadow-[0_0_8px_var(--glow-shadow)]"></i>
+        <h1 class="text-xl font-bold tracking-wider opacity-0 transition-opacity duration-300 ease-uber-smooth group-hover:opacity-100 neon-text-glow">SYNAPSE</h1>
+      </div>
+
+      <!-- Action Buttons -->
+      <nav class="flex flex-col gap-2 px-3 whitespace-nowrap mb-6">
+        <button id="btn-new-folder" class="flex items-center gap-4 px-3 py-3 rounded-xl transition-all hover:bg-[var(--mint-bg-10)] border border-transparent hover:border-[var(--mint-bg-30)] group/btn relative z-[40]">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center text-mint drop-shadow-[0_0_5px_var(--glow-shadow)]"><i data-lucide="folder-plus"></i></div>
+          <span class="font-medium text-sm text-mint opacity-0 transition-opacity duration-300 ease-uber-smooth group-hover:opacity-100">새 탐구 폴더 추가</span>
+          
+          <div id="tutorial-tooltip" class="absolute left-full top-1/2 -translate-y-1/2 ml-4 flex items-center gap-4 pointer-events-none tutorial-pulse whitespace-nowrap hidden opacity-0 transition-opacity duration-500">
+            <div class="bg-mint text-white font-bold px-4 py-2 rounded-lg shadow-[0_0_20px_var(--glow-shadow)] relative">
+              <div class="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-r-[8px] border-r-mint border-b-[6px] border-b-transparent"></div>
+              첫 탐구를 위해 폴더를 생성해보세요!
+            </div>
+          </div>
+        </button>
+        <button id="btn-debug-notes" class="flex items-center gap-4 px-3 py-3 rounded-xl transition-colors hover:bg-[var(--border-color)] group/btn relative z-[20]">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center text-grayText group-hover/btn:text-mint transition-colors"><i data-lucide="bug"></i></div>
+          <span class="font-medium text-sm text-grayText group-hover/btn:text-mint opacity-0 transition-opacity duration-300 ease-uber-smooth group-hover:opacity-100">Epistemic Audit</span>
+        </button>
+        <button id="btn-analytics-view" class="flex items-center gap-4 px-3 py-3 rounded-xl transition-colors hover:bg-[var(--border-color)] group/btn relative z-[20]">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center text-grayText group-hover/btn:text-mint transition-colors"><i data-lucide="bar-chart-2"></i></div>
+          <span class="font-medium text-sm text-grayText group-hover/btn:text-mint opacity-0 transition-opacity duration-300 ease-uber-smooth group-hover:opacity-100">분석 대시보드</span>
+        </button>
+      </nav>
+
+      <!-- Folder List -->
+      <div class="flex-1 overflow-y-auto custom-scrollbar px-3 flex flex-col gap-1 w-full relative z-[20]" id="folder-list">
+      </div>
+      
+      <!-- Bottom User Section -->
+      <div class="mt-auto px-3 whitespace-nowrap pt-4 border-t border-borderColor relative z-[20]">
+        <!-- Theme Toggle -->
+        <button id="btn-theme-toggle" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl transition-colors hover:bg-[var(--border-color)] group/btn mb-2">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center text-grayText group-hover/btn:text-mint transition-colors">
+            <i id="theme-icon" data-lucide="sun"></i>
+          </div>
+          <span class="font-medium text-sm text-grayText group-hover/btn:text-mint opacity-0 transition-opacity duration-300 ease-uber-smooth group-hover:opacity-100" id="theme-text">라이트 모드</span>
+        </button>
+        <button id="btn-sidebar-login" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl transition-colors hover:bg-[var(--border-color)] group/btn">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center text-grayText"><i data-lucide="settings"></i></div>
+          <span class="font-medium text-sm text-grayText opacity-0 transition-opacity duration-300 ease-uber-smooth group-hover:opacity-100">설정</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="main-content-area" class="flex-1 flex flex-col relative z-[10] bg-transparent overflow-hidden">
+
+      <!-- ===== PANEL: CHAT (default) ===== -->
+      <div id="panel-chat" class="flex-1 flex flex-col">
+        
+        <!-- Fallback Warning Modal -->
+        <div id="fallback-modal" class="absolute top-0 left-0 right-0 z-30 transition-all duration-300 transform -translate-y-full opacity-0 pointer-events-none">
+          <div class="bg-crimson/90 backdrop-blur-md border-b border-red-500 text-white p-3 flex items-center justify-center gap-3 shadow-[0_0_30px_rgba(220,38,38,0.6)]">
+            <i data-lucide="alert-triangle" class="w-6 h-6 text-white animate-pulse"></i>
+            <span class="font-bold tracking-wide">🚨 치명적 논리 오류 감지! 시냅스 레벨 하락</span>
+          </div>
+        </div>
+
+        <!-- Top Header -->
+        <header class="h-20 bg-[var(--surface-color)] opacity-90 backdrop-blur-md border-b border-borderColor flex items-center justify-between px-8 z-10 shrink-0">
+          <div class="flex items-center gap-6 w-full max-w-xl">
+            <span class="text-grayText font-semibold flex items-center gap-2 whitespace-nowrap min-w-[140px]">
+              <i data-lucide="activity" class="w-4 h-4 text-mint"></i> 
+              Synapse Level: <span id="level-display" class="font-bold w-4 text-center" style="color: var(--text-color);">3</span>
+            </span>
+            <input type="range" id="level-slider" min="1" max="10" value="3" class="w-full cursor-pointer transition-all duration-300 level-slider-styled" style="--slider-color: #4ade80;" />
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="current-folder-name" class="text-sm text-grayText hidden">📁 <span id="current-folder-label"></span></span>
+            <button class="flex items-center gap-2 px-4 py-2 bg-[var(--mint-bg-10)] border border-[var(--mint-bg-30)] hover:bg-mint hover:text-white text-mint rounded-xl transition-colors whitespace-nowrap">
+              <i data-lucide="lightbulb" class="w-4 h-4"></i>
+              <span class="text-sm font-bold">힌트 보기 (3/3)</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Messages Container -->
+        <div id="messages-container" class="flex-1 overflow-y-auto p-8 relative flex flex-col gap-6 custom-scrollbar pb-10">
+          <!-- Empty State -->
+          <div id="empty-state" class="flex flex-col items-center justify-center h-full text-grayText gap-6 transition-opacity duration-500">
+            <div class="relative">
+              <div class="absolute inset-0 bg-[var(--mint-bg-10)] blur-xl rounded-full"></div>
+              <i data-lucide="cpu" class="w-20 h-20 text-mint opacity-50 relative z-10"></i>
+            </div>
+            <p class="text-xl font-light text-center">새로운 시냅스를 연결할 준비가 되었습니다.<br/>좌측에서 폴더를 생성하거나 첫 질문을 입력하세요.</p>
+          </div>
+        </div>
+
+        <!-- Input Form -->
+        <div class="p-6 bg-transparent relative z-10 shrink-0">
+          <div class="absolute inset-0 bg-[var(--bg-color)] opacity-90 backdrop-blur-md border-t border-borderColor -z-10"></div>
+          <form id="chat-form" class="flex gap-3 max-w-4xl mx-auto relative group/form">
+            <div class="absolute inset-0 bg-[var(--mint-bg-10)] blur-md rounded-xl opacity-0 group-focus-within/form:opacity-100 transition-opacity pointer-events-none duration-500"></div>
+            <!-- In-Chat RAG File Upload -->
+            <button type="button" id="btn-chat-file-upload" class="bg-surface hover:bg-[var(--mint-bg-10)] text-grayText hover:text-mint border border-borderColor hover:border-mint transition-colors w-14 rounded-xl flex items-center justify-center shrink-0 relative z-10" title="추가 참고 문헌 동기화">
+              <i data-lucide="paperclip" class="w-5 h-5"></i>
+              <input type="file" id="chat-file-input" accept=".txt" class="hidden">
+            </button>
+            <input
+              id="chat-input"
+              type="text"
+              placeholder="학술적 검증이 필요한 주장이나 보고서를 입력하세요..."
+              class="flex-1 bg-background border border-borderColor rounded-xl p-4 focus:outline-none focus:border-mint transition-all relative z-10 shadow-lg"
+              style="color: var(--text-color);"
+            >
+            <button 
+              id="btn-send"
+              type="submit" 
+              disabled
+              class="bg-mint hover:bg-mintHover disabled:bg-surface disabled:text-grayText text-white px-6 rounded-xl font-bold flex items-center justify-center transition-all shadow-[0_0_15px_var(--glow-shadow)] disabled:shadow-none relative z-10"
+            >
+              <i id="send-icon" data-lucide="send" class="w-5 h-5"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ===== PANEL: DEBUG NOTES ===== -->
+      <div id="panel-debug" class="flex-1 flex-col hidden overflow-hidden">
+        <!-- Header -->
+        <header class="h-20 bg-[var(--surface-color)] opacity-90 backdrop-blur-md border-b border-borderColor flex items-center justify-between px-8 z-10 shrink-0">
+          <div class="flex items-center gap-3">
+            <button id="btn-debug-back" class="p-2 rounded-lg hover:bg-[var(--border-color)] transition-colors">
+              <i data-lucide="arrow-left" class="w-5 h-5 text-grayText"></i>
+            </button>
+            <h2 class="text-lg font-bold flex items-center gap-2" style="color: var(--text-color);">
+              <i data-lucide="bug" class="w-5 h-5 text-mint"></i>
+              <span id="debug-title">Epistemic Audit (논리 검증 노드)</span>
+            </h2>
+          </div>
+        </header>
+        <!-- Debug Content -->
+        <div id="debug-content" class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+          <!-- dynamically filled -->
+        </div>
+      </div>
+
+      <!-- ===== PANEL: QUIZ ===== -->
+      <div id="panel-quiz" class="flex-1 flex-col hidden overflow-hidden">
+        <!-- Header -->
+        <header class="h-20 bg-[var(--surface-color)] opacity-90 backdrop-blur-md border-b border-borderColor flex items-center justify-between px-8 z-10 shrink-0">
+          <div class="flex items-center gap-3">
+            <button id="btn-quiz-back" class="p-2 rounded-lg hover:bg-[var(--border-color)] transition-colors">
+              <i data-lucide="arrow-left" class="w-5 h-5 text-grayText"></i>
+            </button>
+            <h2 class="text-lg font-bold flex items-center gap-2" style="color: var(--text-color);">
+              <i data-lucide="trophy" class="w-5 h-5 text-mint"></i>
+              O/X 퀴즈
+            </h2>
+          </div>
+          <span id="quiz-progress" class="text-sm text-grayText font-medium"></span>
+        </header>
+        <!-- Quiz Content -->
+        <div id="quiz-content" class="flex-1 overflow-y-auto p-8 custom-scrollbar flex items-center justify-center">
+          <!-- dynamically filled -->
+        </div>
+        <!-- Quiz Navigation -->
+        <div class="p-6 border-t border-borderColor flex items-center justify-between" style="background: var(--bg-color);">
+          <button id="btn-quiz-prev" class="btn-secondary px-6 py-3 rounded-xl font-bold flex items-center gap-2 disabled:opacity-30" disabled>
+            <i data-lucide="chevron-left" class="w-4 h-4"></i> 이전 문제
+          </button>
+          <button id="btn-quiz-next" class="bg-mint hover:bg-mintHover text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-[0_0_15px_var(--glow-shadow)]">
+            다음 문제 <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== PANEL: ANALYTICS ===== -->
+      <div id="panel-analytics" class="flex-1 flex-col hidden overflow-hidden">
+        <!-- Header -->
+        <header class="h-20 bg-[var(--surface-color)] opacity-90 backdrop-blur-md border-b border-borderColor flex items-center justify-between px-8 z-10 shrink-0">
+          <div class="flex items-center gap-3">
+            <button id="btn-analytics-back" class="p-2 rounded-lg hover:bg-[var(--border-color)] transition-colors">
+              <i data-lucide="arrow-left" class="w-5 h-5 text-grayText"></i>
+            </button>
+            <h2 class="text-lg font-bold flex items-center gap-2" style="color: var(--text-color);">
+              <i data-lucide="bar-chart-2" class="w-5 h-5 text-mint"></i>
+              <span>Synapse Analytics Report</span>
+            </h2>
+          </div>
+        </header>
+        <!-- Analytics Content -->
+        <div id="analytics-content" class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+          <!-- dynamically filled -->
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Folder Creation Modal -->
+  <div id="folder-modal" class="absolute inset-0 z-[70] flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none bg-black/40 backdrop-blur-sm">
+    <div class="glass-panel p-8 rounded-2xl w-full max-w-sm transform scale-95 transition-transform duration-300 shadow-[0_0_40px_var(--glow-shadow)]" id="folder-modal-content">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-bold text-mint flex items-center gap-2"><i data-lucide="folder-plus" class="w-5 h-5"></i> 새 탐구 시작</h2>
+        <button id="btn-close-folder-modal" class="text-grayText hover:text-mint transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      
+      <form id="folder-form" class="flex flex-col gap-5">
+        <div>
+          <label class="block text-sm text-grayText mb-2 font-medium">탐구 주제 (폴더명)</label>
+          <input type="text" id="folder-name-input" required placeholder="예: 양자역학 기초" class="w-full bg-background border border-borderColor rounded-lg p-3 focus:outline-none focus:border-mint transition-colors" style="color: var(--text-color);">
+        </div>
+        
+        <div>
+          <label class="block text-sm text-grayText mb-2 font-medium">컨텍스트 데이터 (선택)</label>
+          <div id="file-upload-zone" class="border-2 border-dashed border-borderColor rounded-xl p-6 text-center cursor-pointer hover:border-mint transition-colors relative bg-transparent">
+            <input type="file" id="folder-file-input" accept=".txt" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20">
+            <i data-lucide="file-text" class="w-8 h-8 text-grayText mx-auto mb-2 pointer-events-none transition-colors" id="file-upload-icon"></i>
+            <p id="file-upload-text" class="text-sm text-grayText pointer-events-none">텍스트 파일(.txt)을 끌어다 놓거나 클릭하여 업로드하세요</p>
+            <div id="file-upload-preview" class="hidden flex-col items-center justify-center gap-1 mt-2 pointer-events-none">
+              <span id="file-upload-name" class="text-sm font-bold text-mint truncate max-w-[200px]"></span>
+              <span id="file-upload-size" class="text-xs text-grayText"></span>
+            </div>
+            <button type="button" id="btn-remove-file" class="hidden absolute top-2 right-2 text-grayText hover:text-crimson transition-colors z-30 p-1 bg-[var(--surface-color)] rounded-full">
+              <i data-lucide="x" class="w-4 h-4 pointer-events-none"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm text-grayText mb-2 font-medium">대표 이모지</label>
+          <div class="grid grid-cols-5 gap-2" id="emoji-picker">
+            <button type="button" class="emoji-btn text-2xl hover:bg-surface p-2 rounded-lg transition-colors border border-transparent focus:border-mint focus:bg-surface focus:shadow-[0_0_15px_var(--glow-shadow)]" data-emoji="🧬">🧬</button>
+            <button type="button" class="emoji-btn text-2xl hover:bg-surface p-2 rounded-lg transition-colors border border-transparent focus:border-mint focus:bg-surface focus:shadow-[0_0_15px_var(--glow-shadow)]" data-emoji="🌌">🌌</button>
+            <button type="button" class="emoji-btn text-2xl hover:bg-surface p-2 rounded-lg transition-colors border border-transparent focus:border-mint focus:bg-surface focus:shadow-[0_0_15px_var(--glow-shadow)]" data-emoji="💻">💻</button>
+            <button type="button" class="emoji-btn text-2xl hover:bg-surface p-2 rounded-lg transition-colors border border-transparent focus:border-mint focus:bg-surface focus:shadow-[0_0_15px_var(--glow-shadow)]" data-emoji="📊">📊</button>
+            <button type="button" class="emoji-btn text-2xl hover:bg-surface p-2 rounded-lg transition-colors border border-transparent focus:border-mint focus:bg-surface focus:shadow-[0_0_15px_var(--glow-shadow)]" data-emoji="⚖️">⚖️</button>
+            <button type="button" class="emoji-btn text-2xl hover:bg-surface p-2 rounded-lg transition-colors border border-transparent focus:border-mint focus:bg-surface focus:shadow-[0_0_15px_var(--glow-shadow)]" data-emoji="🏛️">🏛️</button>
+            <button type="button" class="emoji-btn text-2xl hover:bg-surface p-2 rounded-lg transition-colors border border-transparent focus:border-mint focus:bg-surface focus:shadow-[0_0_15px_var(--glow-shadow)]" data-emoji="🧠">🧠</button>
+            <button type="button" class="emoji-btn text-2xl hover:bg-surface p-2 rounded-lg transition-colors border border-transparent focus:border-mint focus:bg-surface focus:shadow-[0_0_15px_var(--glow-shadow)]" data-emoji="🧪">🧪</button>
+            <button type="button" class="emoji-btn text-2xl hover:bg-surface p-2 rounded-lg transition-colors border border-transparent focus:border-mint focus:bg-surface focus:shadow-[0_0_15px_var(--glow-shadow)]" data-emoji="📐">📐</button>
+          </div>
+          <input type="hidden" id="folder-emoji-input" value="🧬">
+        </div>
+        
+        <button type="submit" class="w-full mt-2 bg-mint text-white font-bold py-3 rounded-lg hover:bg-mintHover transition-colors shadow-[0_0_15px_var(--glow-shadow)]">
+          시냅스 연결 생성
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
